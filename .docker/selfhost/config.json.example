@@ -1,0 +1,19 @@
+{
+  "$schema": "https://github.com/toeverything/affine/releases/latest/download/config.schema.json",
+  "server": {
+    "name": "AFFiNE Self-hosted",
+    "externalUrl": "http://localhost:3010"
+  },
+  "copilot": {
+    "enabled": true,
+    "byok": {
+      "enabled": true,
+      "allowedProviders": ["openai", "anthropic", "gemini", "fal"],
+      "allowCustomEndpoint": true
+    }
+  },
+  "indexer": {
+    "enabled": true,
+    "provider.type": "embedded"
+  }
+}

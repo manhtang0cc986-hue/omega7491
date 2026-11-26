@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1.7
+# Custom local build: final stage uses ubuntu:24.04 (glibc 2.39) instead of
+# node:22-bookworm-slim (glibc 2.36) because the server-native.node addon in
+# this checkout was compiled on an Ubuntu 24.04 host and requires GLIBC_2.39.
+FROM ubuntu:24.04
+WORKDIR /app
+
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends openssl ca-certificates libjemalloc2 && \
+  rm -rf /var/lib/apt/lists/*
+
+# Reuse the official Node.js toolchain (node/npm/npx/yarn/corepack are either
+# forward-compatible binaries or pure JS/shell, safe on newer glibc) instead
+# of installing nodejs from a network repo. The self-host predeploy script
+# invokes plain `yarn <bin> ...` expecting the base image's bundled classic
+# yarn v1 (a dumb node_modules/.bin runner, no workspace/lockfile resolution)
+# at /opt/yarn-v1.22.22 — copy /opt too so those symlinks resolve, instead of
+# installing yarn 4 (berry) via corepack, which enforces workspace lockfile
+# validation that /app (a single package with no lockfile) can't satisfy.
+COPY --from=node:22-bookworm-slim /usr/local/bin/ /usr/local/bin/
+COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules/ /usr/local/lib/node_modules/
+COPY --from=node:22-bookworm-slim /opt/ /opt/
+
+COPY ./packages/backend/server /app
+COPY ./packages/frontend/apps/web/dist /app/static
+COPY ./packages/frontend/admin/dist /app/static/admin
+COPY ./packages/frontend/apps/mobile/dist /app/static/mobile
+
+ENV LD_PRELOAD=libjemalloc.so.2
+EXPOSE 3010
+CMD ["node", "./dist/main.js"]
